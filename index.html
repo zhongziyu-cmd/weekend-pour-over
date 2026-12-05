@@ -400,6 +400,8 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
 .receipt-code { display:grid; justify-items:center; gap:.26rem; margin-block:.2rem .8rem; text-align:center }
 .receipt-code img { display:block; inline-size:min(100%,clamp(170px,27svh,222px)); block-size:auto; background:#fff }
 .receipt-code p { color:var(--muted); font-size:.84rem }
+.receipt-code .receipt-payee { color:var(--ink); font-size:.92rem; font-weight:650; letter-spacing:.01em }
+.receipt-code .receipt-payee strong { font-weight:760 }
 .receipt-footer {
   border-block-start:1px dashed #b99569; text-align:center; display:grid; justify-items:center; padding-block-start:.65rem;
 }
@@ -408,10 +410,6 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
   min-block-size:44px; color:var(--accent); font-size:.88rem; padding-inline:.55rem; border-radius:.3rem;
 }
 .receipt-back:hover { text-decoration:underline }
-.cookie-options { margin-block-start:.25rem; display:grid; gap:.25rem }
-.receipt .cookie-choice { min-block-size:44px; padding:.25rem .55rem; flex-basis:6rem; font-size:.88rem }
-.cookie-choice { justify-content:center; text-align:center; font-size:.95rem }
-.cookie-choice[aria-pressed="true"] { border-color:#905e27; background:#e9d6af; color:#573418; box-shadow:inset 0 0 0 1px #905e27 }
 .order > .actions { margin-block-start:1.3rem }
 @container menu (max-width:56rem) {
   .hero { grid-template-columns:minmax(0,1fr); gap:1.15rem }
@@ -803,10 +801,10 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
       <div class="receipt-row"><dt data-text="package"></dt><dd id="receipt-package"></dd></div>
       <div class="receipt-row" id="receipt-cookie" hidden><dt data-text="cookies"></dt><dd id="order-cookie-name"></dd></div>
     </dl>
-    <div id="order-cookies" class="cookie-options" hidden></div>
     <p class="receipt-total"><span class="receipt-total-label" id="receipt-total-label" data-text="totalDue"></span><strong class="coin" id="order-price"></strong></p>
     <div id="receipt-payment" class="receipt-code" hidden>
       <img id="payment-code" width="490" height="490" alt="">
+      <p class="receipt-payee"><span data-text="payee"></span><span aria-hidden="true"> · </span><strong data-text="brand"></strong></p>
       <p data-text="scanToPay"></p>
     </div>
     <footer class="receipt-footer">
@@ -842,7 +840,7 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
       citrusPhoto:'橙瓣近照', walnutPhoto:'核桃近照', cacaoPhoto:'黑巧克力近照', standard:'按常规价格点这杯',
       settings:'店主设置', featured:'今日主推', noFeatured:'不设主推', save:'保存', storageBlocked:'当前浏览器无法保存设置，只在此页生效。',
       view:'查看风味', viewBean:'查看{bean}的风味', select:'选这杯', pairing:'建议搭配',
-      origin:'产地', variety:'豆种', roast:'处理 / 烘焙', cookies:'小饼干', pickCookie:'选择饼干',
+      origin:'产地', variety:'豆种', roast:'处理 / 烘焙', cookies:'小饼干', payee:'收款方',
       caramel:'焦糖饼干', sesame:'黑芝麻薄脆', orderTicket:'点单账单', billPreview:'账单预览',
       coffee:'咖啡', package:'套餐', totalDue:'应付金额', paymentQr:'微信收款码', scanToPay:'微信扫码，按账单金额付款',
       backOrder:'返回选套餐', close:'关闭', language:'语言', zoom:'界面缩放', zoomOut:'缩小界面',
@@ -858,7 +856,7 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
       citrusPhoto:'Orange close-up', walnutPhoto:'Walnut close-up', cacaoPhoto:'Dark chocolate close-up', standard:'Order this cup at regular prices',
       settings:'Shop settings', featured:'Staff pick', noFeatured:'No staff pick', save:'Save', storageBlocked:'Settings can only be kept on this page in this browser.',
       view:'Explore the flavor', viewBean:'Explore the flavor of {bean}', select:'Choose this cup', pairing:'Pairs with',
-      origin:'Origin', variety:'Variety', roast:'Process / roast', cookies:'Cookies', pickCookie:'Choose a cookie',
+      origin:'Origin', variety:'Variety', roast:'Process / roast', cookies:'Cookies', payee:'Pay to',
       caramel:'Caramel cookie', sesame:'Black sesame crisp', orderTicket:'Order Summary', billPreview:'Bill Preview',
       coffee:'Coffee', package:'Package', totalDue:'Total due', paymentQr:'WeChat payment QR code', scanToPay:'Scan with WeChat and enter the total.',
       backOrder:'Back to packages', close:'Close', language:'Language', zoom:'Display size', zoomOut:'Decrease display size',
@@ -1259,11 +1257,6 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
     get('#order-price').classList.toggle('pending',amount === null);
     paymentCode.alt = t('paymentQr');
     get('#receipt-payment').hidden = amount === null;
-    const options = get('#order-cookies');
-    options.hidden = state.order !== 'combo';
-    options.innerHTML = state.order === 'combo' ? '<div class="actions" role="group" aria-label="' + t('pickCookie') + '">' +
-      ['caramel','sesame'].map(cookie => '<button class="action secondary cookie-choice" type="button" data-cookie="' +
-        cookie + '" aria-pressed="' + (state.cookie === cookie) + '">' + t(cookie) + '</button>').join('') + '</div>' : '';
   }
 
   function backToPackages() {
@@ -1311,13 +1304,6 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
     else if (button.dataset.action === 'back-order') backToPackages();
     else if (button.dataset.action === 'redraw') showDraw();
     else if (button.dataset.order) showOrder(button.dataset.order,button);
-    else if (button.dataset.cookie) {
-      state.cookie = button.dataset.cookie;
-      get('#order-cookie-name').textContent = t(state.cookie);
-      panel.querySelectorAll('[data-cookie]').forEach(choice => {
-        choice.setAttribute('aria-pressed',String(choice === button));
-      });
-    }
   });
 
   grid.addEventListener('click',event => {

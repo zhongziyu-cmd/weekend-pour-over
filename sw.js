@@ -1,4 +1,4 @@
-const CACHE = 'weekend-pour-over-v1';
+const CACHE = 'weekend-pour-over-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
