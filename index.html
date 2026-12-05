@@ -377,8 +377,26 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
   display:flex; align-items:center; gap:.6rem; min-block-size:44px; padding:.42rem .7rem;
   border:1px solid var(--border); border-radius:.36rem; background:var(--surface); cursor:pointer;
 }
-.settings-options input { inline-size:1rem; block-size:1rem; min-inline-size:16px; min-block-size:16px; margin:0; accent-color:#a23930; }
+.settings-options label input { inline-size:1rem; block-size:1rem; min-inline-size:16px; min-block-size:16px; margin:0; accent-color:#a23930; }
 .settings-options label:has(input:checked) { border-color:#a23930; background:#f4e4d9 }
+.price-options { display:grid; gap:.1rem; margin-block-start:.4rem }
+.price-row {
+  display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+  min-block-size:48px; padding-block:.3rem; border-block-end:1px dashed var(--border);
+}
+.price-row:last-child { border-block-end:0 }
+.price-name { font-weight:650; min-inline-size:0; overflow-wrap:anywhere }
+.price-input {
+  display:flex; align-items:center; gap:.12rem; padding:.15rem .45rem;
+  border:1px solid var(--border); border-radius:.36rem; background:var(--surface);
+}
+.price-input > span { color:var(--muted); font-size:.9rem }
+.price-input input {
+  inline-size:4.2rem; border:0; background:transparent; color:var(--ink);
+  font:650 1rem/1.4 var(--sans); text-align:end; padding:.2rem 0;
+}
+.price-input input:focus-visible { outline:2px solid var(--outline); outline-offset:2px; border-radius:.2rem }
+.settings-note { color:var(--muted); font-size:.8rem; line-height:1.45; margin-block:.45rem 0 }
 #settings-message { color:var(--muted); margin-block:.65rem .35rem; }
 .order { padding:2.95rem 2.1rem 2.1rem; min-inline-size:0; overflow-wrap:anywhere }
 .receipt { background:#fffaf0; padding-block:1.7rem 1.4rem; }
@@ -819,6 +837,11 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
         <legend data-text="featured"></legend>
         <div id="featured-options"></div>
       </fieldset>
+      <fieldset class="settings-options">
+        <legend data-text="prices"></legend>
+        <div id="price-options" class="price-options"></div>
+        <p class="settings-note" data-text="priceNote"></p>
+      </fieldset>
       <p id="settings-message" role="status" hidden></p>
       <div class="actions"><button type="submit" class="action primary" data-text="save"></button></div>
     </form>
@@ -839,6 +862,7 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
       eos:'晨曦女神 厄俄斯', demeter:'丰收女神 得墨忒耳', nyx:'黑夜女神 倪克斯',
       citrusPhoto:'橙瓣近照', walnutPhoto:'核桃近照', cacaoPhoto:'黑巧克力近照', standard:'按常规价格点这杯',
       settings:'店主设置', featured:'今日主推', noFeatured:'不设主推', save:'保存', storageBlocked:'当前浏览器无法保存设置，只在此页生效。',
+      prices:'单杯价格', priceFor:'{bean}的单杯价格', priceNote:'配小饼干自动加 ¥5；价格只保存在这台设备。', invalidPrice:'请填写 0–999 之间的价格。',
       view:'查看风味', viewBean:'查看{bean}的风味', select:'选这杯', pairing:'建议搭配',
       origin:'产地', variety:'豆种', roast:'处理 / 烘焙', cookies:'小饼干', payee:'收款方',
       caramel:'焦糖饼干', sesame:'黑芝麻薄脆', orderTicket:'点单账单', billPreview:'账单预览',
@@ -855,6 +879,7 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
       eos:'Eos · Goddess of Dawn', demeter:'Demeter · Goddess of the Harvest', nyx:'Nyx · Goddess of Night',
       citrusPhoto:'Orange close-up', walnutPhoto:'Walnut close-up', cacaoPhoto:'Dark chocolate close-up', standard:'Order this cup at regular prices',
       settings:'Shop settings', featured:'Staff pick', noFeatured:'No staff pick', save:'Save', storageBlocked:'Settings can only be kept on this page in this browser.',
+      prices:'Single-cup prices', priceFor:'Single-cup price for {bean}', priceNote:'Cookie adds ¥5 automatically. Prices are saved on this device only.', invalidPrice:'Enter a price between 0 and 999.',
       view:'Explore the flavor', viewBean:'Explore the flavor of {bean}', select:'Choose this cup', pairing:'Pairs with',
       origin:'Origin', variety:'Variety', roast:'Process / roast', cookies:'Cookies', payee:'Pay to',
       caramel:'Caramel cookie', sesame:'Black sesame crisp', orderTicket:'Order Summary', billPreview:'Bill Preview',
@@ -956,6 +981,26 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
   };
   const state = { language:'zh', sizeIndex:1, view:null, bean:null, order:null, cookie:null, orderSource:null, orderTrigger:null, trigger:null, drawing:false, featured:savedFeatured() };
   const priceSettings = JSON.parse(get('#menu-prices').textContent);
+  priceSettings.singleByCoffee ??= {};
+  const savedPriceSettings = (() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('coffee-prices') ?? 'null');
+      if (!stored || typeof stored !== 'object') return null;
+      const singles = {};
+      for (const bean of coffees) {
+        const value = stored.singleByCoffee?.[bean.id];
+        if (Number.isFinite(value) && value >= 0 && value <= 999) singles[bean.id] = value;
+      }
+      const random = Number.isFinite(stored.randomPrice) && stored.randomPrice >= 0 && stored.randomPrice <= 999 ? stored.randomPrice : null;
+      return { singles, random };
+    } catch {
+      return null;
+    }
+  })();
+  if (savedPriceSettings) {
+    for (const [id, value] of Object.entries(savedPriceSettings.singles)) priceSettings.singleByCoffee[id] = value;
+    if (savedPriceSettings.random !== null) priceSettings.randomPrice = savedPriceSettings.random;
+  }
   const paymentCode = get('#payment-code');
   paymentCode.src = 'data:image/png;base64,' + JSON.parse(get('#receipt-qr').textContent);
   const priceFormat = new Intl.NumberFormat('en-US', {minimumFractionDigits:0, maximumFractionDigits:2});
@@ -1215,23 +1260,57 @@ dialog::backdrop { background:#2f201799; animation:backdrop-in .28s ease-out bot
     get('#featured-options').innerHTML = options.map(option =>
       '<label><input type="radio" name="featured" value="' + option.id + '"' + (option.id === state.featured ? ' checked' : '') +
       '><span>' + option.name + '</span></label>').join('');
+    get('#price-options').innerHTML = coffees.map(bean => {
+      const name = beanInfo(bean).name;
+      return '<div class="price-row"><span class="price-name" id="price-label-' + bean.id + '">' + name + '</span>' +
+        '<span class="price-input"><span aria-hidden="true">¥</span><input type="number" name="price-' + bean.id +
+        '" min="0" max="999" step="1" inputmode="numeric" required value="' + (getPrice(bean) ?? '') +
+        '" aria-labelledby="price-label-' + bean.id + '"></span></div>';
+    }).join('') +
+      '<div class="price-row"><span class="price-name" id="price-label-random">' + t('randomSingle') + '</span>' +
+      '<span class="price-input"><span aria-hidden="true">¥</span><input type="number" name="random-price" min="0" max="999" step="1" inputmode="numeric" required value="' +
+      (randomPrice() ?? '') + '" aria-labelledby="price-label-random"></span></div>';
     get('#settings-message').hidden = true;
     showView('settings',t('settings'));
     openPanel(trigger);
   }
 
+  function settingsMessage(text) {
+    const message = get('#settings-message');
+    message.textContent = text;
+    message.hidden = false;
+  }
+
   get('#featured-settings').addEventListener('submit',event => {
     event.preventDefault();
-    const featured = new FormData(event.currentTarget).get('featured');
+    const data = new FormData(event.currentTarget);
+    const featured = data.get('featured');
+    const singles = {};
+    for (const bean of coffees) {
+      const raw = data.get('price-' + bean.id);
+      const value = Number(raw);
+      if (raw === null || raw === '' || !Number.isFinite(value) || value < 0 || value > 999) {
+        settingsMessage(t('invalidPrice'));
+        return;
+      }
+      singles[bean.id] = value;
+    }
+    const randomRaw = data.get('random-price');
+    const random = Number(randomRaw);
+    if (randomRaw === null || randomRaw === '' || !Number.isFinite(random) || random < 0 || random > 999) {
+      settingsMessage(t('invalidPrice'));
+      return;
+    }
     state.featured = coffees.find(bean => bean.id === featured)?.id ?? '';
+    priceSettings.singleByCoffee = singles;
+    priceSettings.randomPrice = random;
     renderMenu();
     try {
       localStorage.setItem('coffee-featured',state.featured);
+      localStorage.setItem('coffee-prices',JSON.stringify({singleByCoffee:singles,randomPrice:random}));
       closePanel();
     } catch {
-      const message = get('#settings-message');
-      message.textContent = t('storageBlocked');
-      message.hidden = false;
+      settingsMessage(t('storageBlocked'));
     }
   });
 
